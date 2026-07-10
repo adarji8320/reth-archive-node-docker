@@ -1,0 +1,40 @@
+version: "3"
+
+services:
+  reth:
+    restart: always
+    build:
+      context: ./reth
+      dockerfile: Dockerfile
+    networks:
+      - reth-net
+    ports:
+      - "30303:30303"
+      - "30303:30303/udp"
+      - "9001:9001"
+      - "${RPC_BIND_ADDR:-127.0.0.1}:8545:8545"
+      - "${RPC_BIND_ADDR:-127.0.0.1}:8546:8546"
+      - "${RPC_BIND_ADDR:-127.0.0.1}:8551:8551"
+    volumes:
+      - ./datadir:/app/datadir/
+    command: ["node", "--datadir", "/app/datadir/", "--authrpc.addr", "0.0.0.0", "--http", "--http.addr", "0.0.0.0", "--http.api", "eth,net,web3,trace,debug,txpool", "--metrics", "0.0.0.0:9001", "--ws", "--ws.addr", "0.0.0.0", "--ws.port", "8546", "--ws.api", "eth,net,web3,trace,debug,txpool"]
+
+  lighthouse:
+    restart: always
+    image: sigp/lighthouse:latest
+    networks:
+      - reth-net
+    volumes:
+      - ./datadir:/app/datadir/
+    command:
+      - "lighthouse"
+      - "bn"
+      - "--checkpoint-sync-url"
+      - "https://mainnet.checkpoint.sigp.io"
+      - "--execution-endpoint"
+      - "http://reth:8551"
+      - "--execution-jwt"
+      - "/app/datadir/jwt.hex"
+
+networks:
+  reth-net:

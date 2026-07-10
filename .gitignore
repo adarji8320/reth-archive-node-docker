@@ -1,0 +1,7 @@
+reth/
+datadir/
+.env
+
+# OS / editor
+.DS_Store
+*.swp
